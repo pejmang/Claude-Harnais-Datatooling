@@ -187,5 +187,71 @@ class Status(unittest.TestCase):
             self.assertIn("step: 6 ", self.step(run)[1])
 
 
+def product_option(angle="proven", **fields):
+    o = {
+        "option": angle, "name": "Product " + angle,
+        "capabilities": [{"label": "Concept graph", "kind": "table_stakes", "seen_in": ["Tool A", "Tool B"]},
+                         {"label": "Use-case guided modelling", "kind": "differentiator", "seen_in": []}],
+        "build_days": 40,
+        "criteria": {"user_fit": 4, "differentiation": 4, "market_coverage": 4, "feasibility": 4, "compliance": 5},
+        "blockers": [],
+    }
+    o.update(fields)
+    return o
+
+
+class Product(unittest.TestCase):
+    def setUp(self):
+        self.run = Path(tempfile.mkdtemp())
+        (self.run / "mode").write_text("product\n", encoding="utf-8")
+
+    def test_score_and_verdicts(self):
+        r = v.compute_product(product_option())
+        self.assertEqual(r["score"], 24 + 20 + 12 + 16 + 10)
+        self.assertEqual(r["verdict"], "GO")
+        thin = product_option(capabilities=[{"label": "List", "kind": "table_stakes", "seen_in": ["Tool A"]}])
+        thin["criteria"].update(differentiation=1, market_coverage=2)
+        r = v.compute_product(thin)
+        self.assertEqual(r["verdict"], "CONDITIONAL")
+        self.assertTrue(any("no differentiator" in x for x in r["reasons"]))
+        dead = product_option()
+        dead["criteria"]["user_fit"] = 1
+        self.assertEqual(v.compute_product(dead)["verdict"], "DROP")
+        self.assertEqual(v.compute_product(product_option(blockers=["x"]))["verdict"], "DROP")
+
+    def test_validation(self):
+        self.assertEqual(v.validate_product(product_option(), "proven"), [])
+        self.assertTrue(v.validate_product(option(), "proven"))  # a use-case option is not a product option
+        bad = product_option(build_days=-1)
+        bad["capabilities"][0]["kind"] = "nice"
+        self.assertEqual(len(v.validate_product(bad, "proven")), 2)
+
+    def test_run_ranks_on_product_criteria_and_gate_needs_ux(self):
+        frugal = product_option("frugal", capabilities=[{"label": "List", "kind": "table_stakes", "seen_in": ["A"]}])
+        frugal["criteria"].update(differentiation=1, market_coverage=2)
+        options = [frugal, product_option("proven"), product_option("innovative")]
+        write(self.run, "02-options", options)
+        write(self.run, "03-critique", options)
+        with silence():
+            self.assertEqual(v.main(["evaluate", str(self.run), "--reviewed"]), 0)
+        e = json.loads((self.run / "evaluation.json").read_text(encoding="utf-8"))
+        self.assertEqual(e["mode"], "product")
+        self.assertEqual(e["ranking"][-1]["option"], "frugal")
+        self.assertIn("product mode", (self.run / "evaluation.md").read_text(encoding="utf-8"))
+        (self.run / "04-solution.md").write_text("x", encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()), silence():
+            self.assertEqual(v.main(["gate", str(self.run)]), 4)
+            (self.run / "04b-ux.md").write_text("x", encoding="utf-8")
+            self.assertEqual(v.main(["gate", str(self.run)]), 0)
+
+    def test_status_has_market_and_ux_steps(self):
+        s = io.StringIO()
+        (self.run / "00-need.md").write_text("need", encoding="utf-8")
+        (self.run / "01-framing.md").write_text("framing", encoding="utf-8")
+        with contextlib.redirect_stdout(s):
+            v.status(self.run)
+        self.assertIn("step: 1b ", s.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

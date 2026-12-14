@@ -12,6 +12,9 @@ Exit codes of `words`: 0 caps respected, 2 files too long (listed).
 Exit codes of `gate`: 0 open, 4 closed, 2 no evaluation.
 Exit codes of `status`: 0 step printed, 2 not a run folder.
 The option format is described in methods/option-format.md.
+
+Product mode: a run whose `mode` file contains `product` is scored on product criteria instead of
+return on investment (format and rules in methods/product-mode.md). Its verdicts are GO, CONDITIONAL, DROP.
 """
 
 import argparse
@@ -31,7 +34,10 @@ ASSUMPTION_THRESHOLD = 0.5
 PAYBACK_THRESHOLD = 24
 RANK = {"GO": 0, "CONDITIONAL": 1, "MEASURE FIRST": 2, "DROP": 3}
 CODES = {"GO": 0, "CONDITIONAL": 3, "MEASURE FIRST": 5, "DROP": 4}
-CAPS = (("01-framing.md", 500), ("02-options/frugal.md", 500), ("02-options/proven.md", 500),
+PRODUCT_WEIGHTS = {"user_fit": 30, "differentiation": 25, "market_coverage": 15, "feasibility": 20, "compliance": 10}
+PRODUCT_FATAL = ("user_fit", "feasibility", "compliance")
+CAPABILITY_KINDS = ("table_stakes", "differentiator")
+CAPS = (("01-framing.md", 500), ("01b-market.md", 700), ("04b-ux.md", 800), ("02-options/frugal.md", 500), ("02-options/proven.md", 500),
         ("02-options/innovative.md", 500), ("03-critique/critique.md", 500), ("04-solution.md", 900),
         ("05-review.md", 400))
 TOLERANCE = 1.1
@@ -45,6 +51,112 @@ def source(value):
 
 def is_amount(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+
+
+def run_mode(run):
+    """`product` if the run's `mode` file says so, otherwise `use_case`."""
+    f = run / "mode"
+    return "product" if f.is_file() and f.read_text(encoding="utf-8").strip().lower() == "product" else "use_case"
+
+
+def validate_product(o, angle):
+    """List of errors in a product option; empty if it is usable."""
+    if not isinstance(o, dict):
+        return ["the file must contain a JSON object"]
+    e = []
+    if o.get("option") != angle:
+        e.append("`option` must be %r" % angle)
+    if not isinstance(o.get("name"), str) or not o.get("name", "").strip():
+        e.append("`name` is missing")
+    caps = o.get("capabilities")
+    if not isinstance(caps, list) or not caps:
+        e.append("`capabilities` must contain at least 1 line")
+    else:
+        for n, line in enumerate(caps, 1):
+            where = "capabilities, line %d" % n
+            if not isinstance(line, dict):
+                e.append("%s: object expected" % where)
+                continue
+            if not isinstance(line.get("label"), str) or not line["label"].strip():
+                e.append("%s: `label` is missing" % where)
+            if line.get("kind") not in CAPABILITY_KINDS:
+                e.append("%s: `kind` must be table_stakes or differentiator" % where)
+            if not isinstance(line.get("seen_in"), list) or any(not isinstance(x, str) for x in line["seen_in"]):
+                e.append("%s: `seen_in` must be a list of tool names (empty if none)" % where)
+    if not is_amount(o.get("build_days")):
+        e.append("`build_days` must be a number, zero or positive")
+    c = o.get("criteria")
+    if not isinstance(c, dict):
+        e.append("`criteria` is missing")
+    else:
+        for name in PRODUCT_WEIGHTS:
+            v = c.get(name)
+            if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= 5:
+                e.append("criterion `%s`: integer from 0 to 5 expected" % name)
+    b = o.get("blockers")
+    if not isinstance(b, list) or any(not isinstance(x, str) or not x.strip() for x in b):
+        e.append("`blockers` must be a list of strings (empty if none)")
+    return e
+
+
+def compute_product(o):
+    """Score and verdict of a valid product option. No money: the product is judged on what it does for its user."""
+    score = round(sum(o["criteria"][n] / 5 * w for n, w in PRODUCT_WEIGHTS.items()))
+    differentiators = [c["label"] for c in o["capabilities"] if c["kind"] == "differentiator"]
+    table_stakes = [c["label"] for c in o["capabilities"] if c["kind"] == "table_stakes"]
+    fatal = ["blocker: " + b for b in o["blockers"]]
+    fatal += ["%s rated %d/5" % (n, o["criteria"][n]) for n in PRODUCT_FATAL if o["criteria"][n] <= 1]
+    conditions = []
+    if score < SCORE_THRESHOLD:
+        conditions.append("score %d, below the threshold of %d" % (score, SCORE_THRESHOLD))
+    if not differentiators:
+        conditions.append("no differentiator: nothing the market leaders do not already offer")
+    if o["criteria"]["differentiation"] <= 2:
+        conditions.append("differentiation rated %d/5: a user has no reason to switch" % o["criteria"]["differentiation"])
+    if o["criteria"]["market_coverage"] <= 2:
+        conditions.append("market coverage rated %d/5: capabilities users expect are missing"
+                          % o["criteria"]["market_coverage"])
+    if fatal:
+        verdict, reasons = "DROP", fatal
+    else:
+        verdict, reasons = ("CONDITIONAL" if conditions else "GO"), conditions
+    return {
+        "option": o["option"], "name": o["name"], "verdict": verdict, "score": score, "reasons": reasons,
+        "criteria": dict(o["criteria"]), "build_days": o["build_days"],
+        "table_stakes": table_stakes, "differentiators": differentiators,
+    }
+
+
+def report_product(ranking, initial, reviewed):
+    t = ["# Option evaluation (product mode)", "",
+         "Computed by `value.py` on product criteria: user fit %d, differentiation %d, market coverage %d, "
+         "feasibility %d, compliance %d. %s" % (
+             PRODUCT_WEIGHTS["user_fit"], PRODUCT_WEIGHTS["differentiation"], PRODUCT_WEIGHTS["market_coverage"],
+             PRODUCT_WEIGHTS["feasibility"], PRODUCT_WEIGHTS["compliance"],
+             "Ratings corrected by the challenger." if reviewed else "Designers' ratings, before the challenge."),
+         "", "| Rank | Option | Verdict | Score | User fit | Differentiation | Market coverage | Feasibility | Compliance | Build |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
+    for n, r in enumerate(ranking, 1):
+        c = r["criteria"]
+        t.append("| %d | `%s` %s | %s | %d | %d | %d | %d | %d | %d | %g days |" % (
+            n, r["option"], r["name"], r["verdict"], r["score"], c["user_fit"], c["differentiation"],
+            c["market_coverage"], c["feasibility"], c["compliance"], r["build_days"]))
+    if reviewed:
+        t += ["", "## Before and after the challenge", "", "| Option | Score | Verdict |", "|---|---|---|"]
+        for r in ranking:
+            a = initial[r["option"]]
+            t.append("| `%s` | %d → %d | %s → %s |" % (r["option"], a["score"], r["score"], a["verdict"], r["verdict"]))
+    t += ["", "## Detail"]
+    for r in ranking:
+        t += ["", "### `%s`: %s" % (r["option"], r["verdict"]),
+              "- Differentiators: %s." % ("; ".join(r["differentiators"]) or "none"),
+              "- Table stakes covered: %s." % ("; ".join(r["table_stakes"]) or "none")]
+        label = "Reason" if r["verdict"] == "DROP" else "Condition"
+        t += ["- %s: %s." % (label, x) for x in r["reasons"]]
+    first = ranking[0]
+    t += ["", "## Top-ranked option", "",
+          "`%s` (%s): **%s**." % (first["option"], first["name"], first["verdict"]), ""]
+    return "\n".join(t)
 
 
 def validate(o, angle):
@@ -157,8 +269,9 @@ def compute(o):
     }
 
 
-def load(folder):
+def load(folder, check=None):
     """Valid options by angle, and the list of errors."""
+    check = check or validate
     options, errors = {}, []
     for angle in ANGLES:
         p = folder / (angle + ".json")
@@ -170,7 +283,7 @@ def load(folder):
         except ValueError as ex:
             errors.append("%s: unreadable JSON (%s)" % (p, ex))
             continue
-        problems = validate(o, angle)
+        problems = check(o, angle)
         errors += ["%s: %s" % (p, x) for x in problems]
         if not problems:
             options[angle] = o
@@ -178,7 +291,7 @@ def load(folder):
 
 
 def rank(results):
-    return sorted(results, key=lambda r: (RANK[r["verdict"]], -r["score"], -r["adjusted_net_value_eur"]))
+    return sorted(results, key=lambda r: (RANK[r["verdict"]], -r["score"], -r.get("adjusted_net_value_eur", 0)))
 
 
 def eur(n):
@@ -231,20 +344,23 @@ def report(ranking, initial, reviewed):
 
 
 def evaluate(run, reviewed):
-    options, errors = load(run / "02-options")
+    mode = run_mode(run)
+    check, compute_one, write_report = ((validate_product, compute_product, report_product) if mode == "product"
+                                        else (validate, compute, report))
+    options, errors = load(run / "02-options", check)
     corrected = {}
     if reviewed:
-        corrected, e2 = load(run / "03-critique")
+        corrected, e2 = load(run / "03-critique", check)
         errors += e2
     if errors:
         print("Files to redo:\n  " + "\n  ".join(errors), file=sys.stderr)
         return 2
-    initial = {a: compute(o) for a, o in options.items()}
-    ranking = rank([compute(o) for o in (corrected if reviewed else options).values()])
-    text = report(ranking, initial, reviewed)
+    initial = {a: compute_one(o) for a, o in options.items()}
+    ranking = rank([compute_one(o) for o in (corrected if reviewed else options).values()])
+    text = write_report(ranking, initial, reviewed)
     (run / "evaluation.md").write_text(text, encoding="utf-8")
     (run / "evaluation.json").write_text(json.dumps(
-        {"reviewed": reviewed, "horizon_months": HORIZON, "selected": ranking[0]["option"],
+        {"mode": mode, "reviewed": reviewed, "horizon_months": HORIZON, "selected": ranking[0]["option"],
          "verdict": ranking[0]["verdict"], "ranking": ranking, "before_challenge": initial},
         ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(text)
@@ -285,6 +401,8 @@ def gate(run):
         reasons.append("verdict %s" % e["verdict"])
     if not (run / "04-solution.md").is_file():
         reasons.append("04-solution.md is missing")
+    if run_mode(run) == "product" and not (run / "04b-ux.md").is_file():
+        reasons.append("04b-ux.md is missing: the product has no validated user experience yet")
     if reasons:
         print("Gate closed: " + "; ".join(reasons) + ".", file=sys.stderr)
         return 4
@@ -298,6 +416,7 @@ def status(run):
         f = run / path
         return f.is_file() and f.stat().st_size > 0
 
+    product = run_mode(run) == "product"
     e = {}
     if present("evaluation.json"):
         e = json.loads((run / "evaluation.json").read_text(encoding="utf-8"))
@@ -307,6 +426,8 @@ def status(run):
         step, detail = "0", "no recorded need: this folder is not a run"
     elif not present("01-framing.md"):
         step, detail = "1", "framing is missing"
+    elif product and not present("01b-market.md"):
+        step, detail = "1b", "market study is missing"
     elif options:
         step, detail = "2", "options to produce: " + ", ".join(options)
     elif not e:
@@ -319,6 +440,8 @@ def status(run):
         step, detail = "6", "verdict %s: report" % e["verdict"]
     elif not present("04-solution.md"):
         step, detail = "5", "verdict %s, architecture is missing" % e["verdict"]
+    elif product and not present("04b-ux.md"):
+        step, detail = "5b", "architecture written, user experience is missing"
     elif present("05-review.md"):
         step, detail = "done", "stage 2 finished, review written"
     elif (run / "prototype").is_dir() and any((run / "prototype").iterdir()):

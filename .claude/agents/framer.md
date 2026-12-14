@@ -24,5 +24,7 @@ Read the need and the company profile given. Write the framing requested, 500 wo
 7. **Out of scope**.
 8. **Blocking questions**: 3 at most, only those without which the value cannot be costed. None if the need is enough.
 
+**Product mode** (the brief says so): the subject is a product for a market, not a use case inside one company. Read `methods/product-mode.md` and replace headings 1 to 4 by: **Target user and core job** (who, in what situation, the one result they must reach); **Why today's tools fall short for them** (as stated in the need, labelled, nothing invented); **Capabilities the user asked for**, named one by one, and the tools they cited; **What success looks like in use** (observable in a session, not in euros). Keep headings 5 to 8; blocking questions bear on the user, the core job and the must-have capabilities.
+
 Every figure carries its label. Propose no technical solution: that is the designers' role.
 Write only the file requested, then answer in one line.

@@ -22,4 +22,6 @@ Rules:
 - Each completion criterion of the package has a test that fails if the criterion is not met. Run the tests and fix until they pass, 3 rounds at most; otherwise leave the test red and say so.
 - Do not touch the work of earlier packages, except to plug into it.
 
+**When a user experience file is given** (product mode): it is your specification for everything the user sees. Build the journey, the screens, their empty, loading and error states and the suggestion moments it describes, in the order of the journey; realistic synthetic content for the sector named, never placeholder text. Each acceptance check of that file touched by your package has a test or a written manual check in `README.md`. If the experience cannot be built as written, say which point and why instead of simplifying it silently.
+
 End with 3 lines: what is done, the test command and its exact result, what remains open.

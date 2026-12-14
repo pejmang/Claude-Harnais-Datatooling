@@ -24,8 +24,10 @@ SOURCE = Path(__file__).resolve().parent.parent
 SKILL = "skills/data-ai-harness"
 MANIFEST = SKILL + "/manifest.json"
 RUNS_FOLDER = "data-ai-harness-runs"
-AGENTS = {n: "data-ai-" + n for n in ("framer", "designer", "challenger", "architect", "developer", "reviewer")}
+AGENTS = {n: "data-ai-" + n for n in ("framer", "designer", "challenger", "architect", "developer", "reviewer",
+                                            "market-analyst", "ux-designer")}
 COPIES = ("methods/angles.md", "methods/option-format.md", "methods/challenger-calibration.md",
+          "methods/product-mode.md",
           "tools/value.py", "tools/guard.py")
 PROJECT_GUARD = ('python3 "$CLAUDE_PROJECT_DIR/tools/guard.py" --root "$CLAUDE_PROJECT_DIR" '
                  '--protect "$CLAUDE_PROJECT_DIR/.claude" --protect "$CLAUDE_PROJECT_DIR/CLAUDE.md" '

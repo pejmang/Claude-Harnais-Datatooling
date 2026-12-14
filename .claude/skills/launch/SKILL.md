@@ -1,7 +1,7 @@
 ---
 name: launch
 description: Turns a business need into a Data & AI solution fitted to a company (framing, three options, computed value, challenge, architecture), then a prototype on agreement.
-argument-hint: "<business need | file> | resume <slug> | build <slug>"
+argument-hint: "<business need | file> | product <product idea> | resume <slug> | build <slug>"
 disable-model-invocation: true
 disallowed-tools: Skill
 model: claude-sonnet-5-5
@@ -14,13 +14,25 @@ Request: $ARGUMENTS
 
 Apply `CLAUDE.md`. You delegate design, critique and code; you do not cost, rate or design anything yourself. Between two steps, one line at most.
 
-If the request is empty, ask for the business need in one sentence and stop. If it starts with `build`, go to stage 2. If it starts with `resume`, go to the resume section.
+If the request is empty, ask for the business need in one sentence and stop. If it starts with `build`, go to stage 2. If it starts with `resume`, go to the resume section. If it starts with `product`, or plainly asks for a product, an application or a tool for a market rather than a use case inside one company, run in product mode (see Product mode) and say so in one line.
 
 ## Resume: `resume <slug>`
 ```bash
 python3 tools/value.py status runs/<slug>
 ```
 Code 2: report the message and stop. Otherwise resume at the step given, in the same folder, without replaying or rewriting what exists: at step 2, launch only the designers of the angles listed; at step 4, relaunch the `challenger` only if challenge files are missing. The budget counts only the agents launched since the resume.
+
+## Product mode
+The question changes from "is it worth its cost for this company?" to "would the target user choose this product over the market?". Same steps, with these differences:
+- Step 0: the profile is that of the company building the product.
+- Step 1: after creating the run folder, write the file `mode` containing `product`. Every agent brief of the run starts with "Product mode." The `framer`'s blocking questions (3 at most) bear on the target user, the core job and the must-have capabilities.
+- Step 1b, after the framing: launch `market-analyst` with the paths of the need, of the framing and of `01b-market.md` to write. Then check the word caps.
+- Steps 2, 4 and 5: add the path of `01b-market.md` to each brief.
+- Step 5b, after the architect: launch `ux-designer` with the paths of the framing, of the market study, of the selected option (the `03-critique/` version), of `04-solution.md` and of `04b-ux.md` to write. Then check the word caps.
+- Step 6: the table shows the product criteria of `evaluation.md` instead of money; add the 5 lines of "borrow / do differently" from the market study, the journey of the core job and the screens of `04b-ux.md`. Ask the user to validate or correct the user experience before any `build`; a correction relaunches the `ux-designer` only.
+- Stage 2: each `developer` and the `reviewer` also receive the path of `04b-ux.md`.
+- Budget: 8 agents at stage 1 (the six below, `market-analyst`, `ux-designer`).
+- Verdicts are `GO`, `CONDITIONAL` and `DROP`; on `DROP`, no architect and no user experience.
 
 ## Budget (stage 1)
 6 agents: 1 `framer`, 3 `designer`, 1 `challenger`, 1 `architect`. A single relaunch per missing, invalid or overlong file. Never write or shorten a deliverable in place of an agent.

@@ -25,5 +25,7 @@ Read the framing, the profile, the selected option (text and corrected JSON) and
 8. **Value measurement**: starting level of the indicator, comparison method (before/after or control group), date of the first reading, threshold below which we stop.
 9. **Answers to the critique**: each condition of the verdict and each heavy assumption, with the action that lifts it.
 
+**Product mode** (the brief says so): read `methods/product-mode.md` and the market study as well. Section 4 also says how each differentiator works and what the product does when a suggestion is wrong. Section 7: the `prototype` packages together form one usable slice of the product, a local web application on synthetic data covering the core job end to end; the first package delivers the journey skeleton, not a data layer alone. Section 8 becomes **Measuring adoption**: the 3 usage signals that would show a target user prefers this product, and how to observe them in a test session. Do not design screens: the `ux-designer` does it from your solution.
+
 Stay within the figures of the corrected option: add none, change none.
 Write only the file requested, then answer in one line.

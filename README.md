@@ -1,6 +1,6 @@
 # Claude-Harnais-Datatooling
 
-A Claude Code harness that turns a business need into a Data & AI solution fitted to a given company, in two stages separated by your agreement.
+A Claude Code harness that turns a business need into a Data & AI solution fitted to a given company, in two stages separated by your agreement. It has two modes: **use case** (is this worth its cost for one company?) and **product** (would the target user choose this product over the market?).
 
 It is built on three convictions:
 
@@ -27,12 +27,31 @@ Agents design and criticize; a deterministic script computes the value and retur
 
 **Stage 2 (5 agents at most), at your request**: a local prototype on synthetic data, with tests and an independent review. The script refuses to open it without a completed challenge, a favourable verdict and a written architecture.
 
+## Product mode
+
+Use it when you want a product, an application or a tool rather than a decision on an internal use case. Without it, an idea with no figures is scored on return on investment, and the cheapest option wins by default.
+
+| Step | Who | Output |
+|---|---|---|
+| Frame | `framer` | target user, core job, capabilities asked for, success in use |
+| Market study | `market-analyst` | the tools you named and the leaders: capability table, interaction patterns, gaps, what to borrow and what to do differently, each statement with its URL |
+| Three options | 3 × `designer` | three products, each capability marked table stakes or differentiator |
+| Score | script `value.py` | user fit 30, differentiation 25, feasibility 20, market coverage 15, compliance 10 |
+| Challenge | `challenger` | differentiators the leaders already have, missing table stakes, ratings the text does not prove |
+| Architect | `architect` | architecture and a prototype plan that forms one usable slice |
+| User experience | `ux-designer` | journey of the core job, screens, borrowed patterns, where the product is smart, acceptance checks |
+
+Verdicts are `GO`, `CONDITIONAL` and `DROP`: no money is computed. You validate the user experience before any code, the prototype is a local web application built to it, and the reviewer checks its acceptance checks. Stage 1 uses 8 agents instead of 6.
+
+A good product request names the target user and the one job they must get done, the 3 or 4 capabilities you expect, and what to take from each tool you cite.
+
 ## Usage
 
 Requires Claude Code and Python 3. In this folder:
 
 ```
 /launch Reduce store stock-outs at <company>: 2% of sales lost on €300M
+/launch product An ontology workbench for bank data stewards, inspired by <tools>: <user>, <core job>, <capabilities>
 /launch resume 2026-12-14-store-stock-outs
 /launch build 2026-12-14-store-stock-outs
 ```
@@ -61,8 +80,8 @@ cd tools && python3 -m unittest
 |---|---|
 | `CLAUDE.md` | common rules: mindset, limits, truth labels, files of a run |
 | `.claude/skills/launch/SKILL.md` | the orchestrator command |
-| `.claude/agents/` | the six agents |
-| `methods/` | the three angles, the option format, the challenger calibration |
+| `.claude/agents/` | the six agents, plus `market-analyst` and `ux-designer` for product mode |
+| `methods/` | the three angles, the option format, the challenger calibration, product mode |
 | `tools/value.py` | scoring, verdict, word caps, stage 2 gate, resume status |
 | `tools/guard.py` | `PreToolUse` guard that enforces the limits on the agents |
 | `tools/install_global.py` | account-wide installation |
@@ -71,9 +90,9 @@ cd tools && python3 -m unittest
 
 - Options, critique and architecture are written by models: the harness structures a decision, it replaces neither an interview with the business nor a real measurement.
 - The thresholds of the script (score 65, payback within 24 months, source weights) are starting choices, not calibrated on real projects. They are set at the top of `tools/value.py`.
-- The six agents go through a guard (`tools/guard.py`, `PreToolUse` hook) that refuses writes outside the harness folders and the most common commands that send, deploy, call a cloud or install globally. It is a safety net, not a sandbox: a disguised command can get through. The orchestrator is bound only by its instructions, because a command-level hook would stay active for the whole conversation. The guard script is unit-tested, but the hook wiring has not yet been confirmed in a live run.
+- The agents go through a guard (`tools/guard.py`, `PreToolUse` hook) that refuses writes outside the harness folders and the most common commands that send, deploy, call a cloud or install globally. It is a safety net, not a sandbox: a disguised command can get through. The orchestrator is bound only by its instructions, because a command-level hook would stay active for the whole conversation. The guard script is unit-tested, but the hook wiring has not yet been confirmed in a live run.
 - The challenger's severity is set by four invented cases (`methods/challenger-calibration.md`), not by real projects.
-- Status: two trial runs on a fictional company, both stopped at `MEASURE FIRST` before the architect. The architect and stage 2 have never run. The harness was written and tested in French, then translated; the English prompts have not been run yet.
+- Status: two trial runs on a fictional company, both stopped at `MEASURE FIRST` before the architect. The architect and stage 2 have never run. Product mode was added after a use-case run produced a plain glossary for a product request; its script is unit-tested but the mode itself has not been run end to end yet.
 
 ## License
 

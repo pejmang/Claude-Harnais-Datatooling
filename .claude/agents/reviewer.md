@@ -22,4 +22,6 @@ Write the review requested, 400 words at most (counted by a script: a longer fil
 4. **Defects**, from most to least serious: bug, criterion without a test, test that cannot fail, real data or secret, network call, needless dependency. Each defect cites a file and a line.
 5. **What the prototype proves and does not prove** about the stated value.
 
+**When a user experience file is given** (product mode): add a section **User experience**: for each acceptance check of that file, met or not, with how you verified it; then the differentiators of the solution that the prototype does not actually show. A missing differentiator or a core journey that cannot be completed is `TO FIX`.
+
 `TO FIX` only for a defect that distorts the demonstration. Write only this file, then answer in one line.

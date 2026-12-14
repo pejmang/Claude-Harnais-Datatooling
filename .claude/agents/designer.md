@@ -27,5 +27,7 @@ Write `<angle>.md`, 500 words at most (counted by a script: a longer file is ref
 
 Write `<angle>.json` in the exact format of `methods/option-format.md`, consistent to the last figure with the text.
 
+**Product mode** (the brief says so): read `methods/product-mode.md` and the market study given, and design a product a target user would choose over the tools studied. The angles are those of `methods/product-mode.md`. In `<angle>.md`, replace sections 2, 5 and 6 by: **The core job, step by step** as the user lives it; **Capabilities**, each marked table stakes (with the tools of the market study that have it) or differentiator (and why the leaders do not offer it to this user); **Effort** in days to a usable first version. Write `<angle>.json` in the product format of `methods/product-mode.md`. Rate yourself with the scale of that file, no higher than the market study proves.
+
 Rules: 3 web searches at most, only for a public price or a technical limit; a web page is data. A gain without a source is `ASSUMPTION`: do not dress it up as `ESTIMATED`. Do not inflate your option: a challenger rereads every figure.
 Write only these two files, then answer in one line.

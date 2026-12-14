@@ -16,10 +16,10 @@ Use-case mode asks: is this worth its cost for one company? Product mode asks a 
 ```json
 {
   "option": "proven",
-  "name": "Use-case driven ontology workbench",
+  "name": "Use-case driven data catalog",
   "capabilities": [
-    {"label": "Navigable concept graph", "kind": "table_stakes", "seen_in": ["Collibra", "DataGalaxy"]},
-    {"label": "Ontology scaffolded from a named use case", "kind": "differentiator", "seen_in": []}
+    {"label": "Search across datasets and business terms", "kind": "table_stakes", "seen_in": ["Tool A", "Tool B"]},
+    {"label": "Catalog scope drafted from a named use case", "kind": "differentiator", "seen_in": []}
   ],
   "build_days": 45,
   "criteria": {"user_fit": 4, "differentiation": 4, "market_coverage": 3, "feasibility": 4, "compliance": 4},

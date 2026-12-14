@@ -51,7 +51,9 @@ Requires Claude Code and Python 3. In this folder:
 
 ```
 /launch Reduce store stock-outs at <company>: 2% of sales lost on €300M
-/launch product An ontology workbench for bank data stewards, inspired by <tools>: <user>, <core job>, <capabilities>
+/launch product A Data Catalog tool for the Retail industry, for data stewards, inspired by <tools>: <core job>, <capabilities>
+/launch product A data quality monitoring tool for insurance claims teams, inspired by <tools>: <core job>, <capabilities>
+/launch product A self-service metrics layer for finance controllers in manufacturing, inspired by <tools>: <core job>, <capabilities>
 /launch resume 2026-12-14-store-stock-outs
 /launch build 2026-12-14-store-stock-outs
 ```

@@ -21,7 +21,7 @@ Read the framing, the market study, the selected option (text and corrected JSON
 4. **Patterns borrowed**: each pattern taken from the market study, named with its tool, and why it serves this user here. Then the patterns deliberately left out.
 5. **Where the product is smart**: the 3 moments where it suggests, checks or completes instead of waiting for input, and how the user accepts, edits or refuses each suggestion.
 6. **Visual direction** in words: density, typography, colour roles (meaning, not decoration), tone of the labels.
-7. **Acceptance checks**: 8 at most, each verifiable by opening the prototype (for example: "from the home screen, the user reaches a draft ontology for a named use case in 3 actions").
+7. **Acceptance checks**: 8 at most, each verifiable by opening the prototype (for example: "from the home screen, the user reaches a first usable result for a named use case in 3 actions").
 
 Rules: design for the differentiators of the selected option first, the table stakes second. Every screen serves a step of the journey; a screen that does not is removed. Do not invent a capability the solution does not contain. Accessibility: keyboard reachable, visible focus, text contrast, no meaning carried by colour alone.
 Write only the file requested, then answer in one line.

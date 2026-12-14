@@ -28,7 +28,7 @@ AGENTS = {n: "data-ai-" + n for n in ("framer", "designer", "challenger", "archi
                                             "market-analyst", "ux-designer")}
 COPIES = ("methods/angles.md", "methods/option-format.md", "methods/challenger-calibration.md",
           "methods/product-mode.md",
-          "tools/value.py", "tools/guard.py")
+          "tools/value.py", "tools/guard.py", "tools/dashboard.py", "tools/dashboard.html")
 PROJECT_GUARD = ('python3 "$CLAUDE_PROJECT_DIR/tools/guard.py" --root "$CLAUDE_PROJECT_DIR" '
                  '--protect "$CLAUDE_PROJECT_DIR/.claude" --protect "$CLAUDE_PROJECT_DIR/CLAUDE.md" '
                  '--protect "$CLAUDE_PROJECT_DIR/tools"')

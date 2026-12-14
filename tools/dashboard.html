@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data & AI harness</title>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #fff; --ink: #1d1c1a; --muted: #6d6a63; --line: #e3e0d8;
+  --done: #2f7d4f; --current: #2456b8; --wait: #a86a00; --stop: #b3372f; --info: #57606a;
+  --done-bg: #e6f3ea; --current-bg: #e6edfb; --wait-bg: #fbf0d9; --stop-bg: #fbe7e5; --info-bg: #eceef0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16161a; --panel: #1f1f25; --ink: #ecebe7; --muted: #9a978f; --line: #33333c;
+    --done: #6fcf97; --current: #7ea6ff; --wait: #f0b849; --stop: #ff8279; --info: #a9b1ba;
+    --done-bg: #1d3327; --current-bg: #1e2a47; --wait-bg: #3a2e12; --stop-bg: #432220; --info-bg: #2a2d33;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+button:focus-visible { outline: 2px solid var(--current); outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+aside { border-right: 1px solid var(--line); padding: 18px 12px; }
+main { padding: 24px 32px 60px; max-width: 1180px; min-width: 0; }
+h1 { font-size: 15px; margin: 0 8px 4px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 30px 0 10px; }
+.live { margin: 0 8px 16px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--done); }
+.dot.off { background: var(--stop); }
+.run { display: block; width: 100%; padding: 9px 10px; border-radius: 8px; margin-bottom: 2px; }
+.run:hover { background: var(--panel); }
+.run[aria-current="true"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--current); }
+.run b { display: block; font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.run span { font-size: 12.5px; color: var(--muted); }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.s-done { color: var(--done); background: var(--done-bg); }
+.s-current { color: var(--current); background: var(--current-bg); }
+.s-waiting, .s-warning { color: var(--wait); background: var(--wait-bg); }
+.s-blocked, .s-stop, .s-error { color: var(--stop); background: var(--stop-bg); }
+.s-pending, .s-skipped, .s-info { color: var(--info); background: var(--info-bg); }
+.title { font-size: 22px; font-weight: 650; margin: 0 0 4px; overflow-wrap: anywhere; }
+.need { color: var(--muted); margin: 0 0 10px; max-width: 80ch; white-space: pre-wrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 6px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.step .n { font-size: 12px; color: var(--muted); }
+.step .t { font-weight: 600; font-size: 13.5px; margin: 2px 0 6px; }
+.step .d { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.step.done { border-top-color: var(--done); }
+.step.current { border-top-color: var(--current); }
+.step.waiting { border-top-color: var(--wait); }
+.step.blocked { border-top-color: var(--stop); }
+.step.skipped { opacity: .55; }
+.step.current .badge::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 5px; animation: pulse 1.4s infinite; vertical-align: 1px; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .step.current .badge::before { animation: none; } }
+.blocker { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--info); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
+.blocker.error, .blocker.stop { border-left-color: var(--stop); }
+.blocker.waiting, .blocker.warning { border-left-color: var(--wait); }
+.blocker b { font-weight: 600; }
+.blocker ul { margin: 6px 0 0; padding-left: 20px; color: var(--muted); font-size: 13.5px; }
+.none { color: var(--muted); }
+table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13.5px; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.was { color: var(--muted); font-size: 12px; display: block; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.files { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 0; }
+.file { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 6px 14px; font-size: 13.5px; }
+.file:hover:not(:disabled) { background: var(--bg); }
+.file:disabled { cursor: default; color: var(--muted); }
+.file code { font: 12.5px ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.file small { color: var(--muted); white-space: nowrap; }
+.file small.over { color: var(--stop); font-weight: 600; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow: auto; max-height: 520px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.viewer-head { display: flex; justify-content: space-between; align-items: baseline; }
+.close { color: var(--current); font-size: 13px; }
+.empty { max-width: 60ch; color: var(--muted); }
+.empty code { background: var(--panel); padding: 2px 6px; border-radius: 4px; }
+@media (max-width: 1000px) {
+  .app { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 20px 16px 40px; } .steps { grid-template-columns: repeat(2, 1fr); } .cols { grid-template-columns: 1fr; }
+  table { display: block; overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Data &amp; AI harness</h1>
+    <div class="live"><span class="dot" id="dot"></span><span id="live">connecting</span></div>
+    <nav id="runs" aria-label="Runs"></nav>
+  </aside>
+  <main id="main"></main>
+</div>
+<script>
+"use strict";
+const LABEL = {done: "Done", current: "In progress", waiting: "Waiting for you", blocked: "Blocked",
+               pending: "To come", skipped: "Not run"};
+const LEVEL = {error: "To redo", waiting: "Waiting for you", stop: "Stopped", warning: "Attention", info: "Note"};
+let data = null, last = "", selected = decodeURIComponent(location.hash.slice(1)), viewer = null, offset = 0;
+
+// Every text shown comes from files written by models: it is inserted as text, never as HTML.
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") n.className = v;
+    else if (k === "onclick") n.addEventListener("click", v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : String(k));
+  return n;
+}
+// Relative to the page, so the dashboard also works under a path behind a proxy; built from the origin,
+// because a page address that carries a password cannot be used as a base.
+const api = path => new URL(path, location.origin + location.pathname).href;
+const badge = (state, text) => el("span", {class: "badge s-" + state}, text);
+const eur = n => n == null ? "n/a" : (n < 0 ? "-" : "") + "€" + Math.abs(Math.round(n)).toLocaleString("en-US");
+const pct = v => v == null ? "n/a" : Math.round(v * 100) + "%";
+const months = v => v == null || v > 36 ? "never" : v.toFixed(1) + " mo";
+function ago(t) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 + offset - t));
+  if (s < 60) return s + " s ago";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 172800) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+}
+function headline(r) {
+  if (!r.is_run) return ["pending", "Not a run"];
+  if (r.finished) return ["done", "Finished"];
+  if (r.stopped) return ["stop", r.verdict];
+  const s = r.steps.find(x => x.key === r.current);
+  if (!s) return ["pending", "—"];
+  return [s.state === "current" ? "current" : s.state, s.title + (s.state === "blocked" ? ": blocked" : "")];
+}
+
+function renderList() {
+  const nav = document.getElementById("runs");
+  nav.replaceChildren(...data.runs.map(r => {
+    const [state, text] = headline(r);
+    return el("button", {class: "run", "aria-current": r.slug === selected ? "true" : "false",
+                         onclick: () => { selected = r.slug; viewer = null; location.hash = encodeURIComponent(r.slug); render(); }},
+      el("b", {}, r.slug), badge(state, text), " ", el("span", {}, ago(r.updated)));
+  }));
+}
+
+function stepCard(s, i) {
+  return el("div", {class: "step " + s.state},
+    el("div", {class: "n"}, (i + 1) + " · " + s.who), el("div", {class: "t"}, s.title),
+    badge(s.state, LABEL[s.state]), el("div", {class: "d"}, s.detail));
+}
+
+function optionsTable(r) {
+  const product = r.mode === "product";
+  const rows = r.ranking.map((o, i) => {
+    const b = r.reviewed ? r.before[o.option] : null;
+    const was = (now, before, f) => b && f(before) !== f(now) ? el("span", {class: "was"}, "was " + f(before)) : null;
+    const c = o.criteria || {}, bc = (b && b.criteria) || {};
+    const rating = k => el("td", {class: "num"}, c[k] + "/5", was(c[k], bc[k], x => x + "/5"));
+    const figures = product
+      ? [...["user_fit", "differentiation", "market_coverage", "feasibility", "compliance"].map(rating),
+         el("td", {class: "num"}, o.build_days + " d")]
+      : [el("td", {class: "num"}, eur(o.adjusted_net_value_eur), was(o.adjusted_net_value_eur, b && b.adjusted_net_value_eur, eur)),
+         el("td", {class: "num"}, months(o.payback_months)),
+         el("td", {class: "num"}, pct(o.assumption_share)),
+         el("td", {class: "num"}, o.lead_time_months + " mo")];
+    return el("tr", {},
+      el("td", {}, String(i + 1)),
+      el("td", {}, el("b", {}, o.option), el("span", {class: "was"}, o.name)),
+      el("td", {}, badge(o.verdict === "GO" ? "done" : o.verdict === "CONDITIONAL" ? "warning" : "stop", o.verdict),
+         was(o.verdict, b && b.verdict, x => x)),
+      el("td", {class: "num"}, String(o.score), was(o.score, b && b.score, String)),
+      ...figures);
+  });
+  const heads = product ? ["Score", "User fit", "Differentiation", "Market coverage", "Feasibility", "Compliance", "Build"]
+                        : ["Score", "Adjusted net value (36 mo)", "Payback", "Assumptions", "Lead time"];
+  return el("table", {}, el("thead", {}, el("tr", {},
+    ...["#", "Option", "Verdict"].map(h => el("th", {}, h)),
+    ...heads.map(h => el("th", {class: "num"}, h)))),
+    el("tbody", {}, rows));
+}
+
+function fileRow(r, f) {
+  const note = !f.present ? "not written" : f.cap ? f.words + " / " + f.cap + " words" : ago(f.modified);
+  return el("button", {class: "file", disabled: !f.present, onclick: () => openFile(r.slug, f.path)},
+    el("code", {}, f.path), el("small", {class: f.too_long ? "over" : ""}, note));
+}
+
+async function openFile(slug, path) {
+  const res = await fetch(api("api/file") + "?run=" + encodeURIComponent(slug) + "&path=" + encodeURIComponent(path));
+  viewer = {slug, path, text: res.ok ? await res.text() : "File not available."};
+  render();
+  document.getElementById("viewer").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function renderMain() {
+  const main = document.getElementById("main");
+  if (!data.runs.length) {
+    main.replaceChildren(el("div", {class: "empty"}, el("p", {class: "title"}, "No run yet"),
+      el("p", {}, data.exists ? "The runs folder is empty: " : "The runs folder does not exist yet: ", el("code", {}, data.folder)),
+      el("p", {}, "Start one in Claude Code with ", el("code", {}, "/launch <business need>"),
+         ". This page fills in by itself as the agents write their files.")));
+    return;
+  }
+  // `#2` opens the second most recent run; a slug opens that run.
+  const r = data.runs.find(x => x.slug === selected) || data.runs[parseInt(selected, 10) - 1] || data.runs[0];
+  selected = r.slug;
+  const [state, text] = headline(r);
+  const serious = r.blockers.filter(b => b.level !== "info"), notes = r.blockers.filter(b => b.level === "info");
+  const parts = [
+    el("p", {class: "title"}, r.slug),
+    el("p", {class: "need"}, r.need || "No recorded need (00-need.md is missing)."),
+    el("div", {class: "meta"}, badge(state, text),
+       r.verdict ? el("span", {}, "Verdict: ", el("b", {}, r.verdict), r.reviewed ? " (after the challenge)" : " (before the challenge)") : null,
+       el("span", {}, "Last file written " + ago(r.updated))),
+    el("h2", {}, "Steps"), el("div", {class: "steps", style: "--n:" + r.steps.length}, r.steps.map(stepCard)),
+    el("h2", {}, "Blockers and points of attention"),
+    serious.length || notes.length ? [...serious, ...notes].map(b => {
+      const s = r.steps.find(x => x.key === b.step);
+      return el("div", {class: "blocker " + b.level}, badge(b.level, LEVEL[b.level]), " ",
+        el("b", {}, b.text), el("span", {class: "none"}, " · step " + (s ? s.title : b.step)),
+        b.items.length ? el("ul", {}, b.items.map(x => el("li", {}, x))) : null);
+    }) : el("p", {class: "none"}, "Nothing blocks this run."),
+  ];
+  if (r.ranking.length) parts.push(el("h2", {}, "Options " + (r.reviewed ? "after the challenge" : "before the challenge")), optionsTable(r));
+  parts.push(el("div", {class: "cols"},
+    el("div", {}, el("h2", {}, "Deliverables"), el("div", {class: "files"}, r.steps.flatMap(s => s.files).map(f => fileRow(r, f)))),
+    el("div", {}, el("h2", {}, "Latest activity"), r.activity.length
+      ? el("div", {class: "files"}, r.activity.map(([t, p]) => el("div", {class: "file"}, el("code", {}, p), el("small", {}, ago(t)))))
+      : el("p", {class: "none"}, "No file written yet."))));
+  if (viewer && viewer.slug === r.slug) parts.push(el("div", {id: "viewer"},
+    el("div", {class: "viewer-head"}, el("h2", {}, viewer.path),
+       el("button", {class: "close", onclick: () => { viewer = null; render(); }}, "Close")),
+    el("pre", {}, viewer.text)));
+  const y = window.scrollY;
+  main.replaceChildren(...parts.flat().filter(Boolean));
+  window.scrollTo(0, y);
+}
+
+function render() { renderList(); renderMain(); }
+
+async function refresh() {
+  const dot = document.getElementById("dot"), live = document.getElementById("live");
+  try {
+    const res = await fetch(api("api/runs"));
+    const next = await res.json();
+    offset = next.now - Date.now() / 1000;
+    const key = JSON.stringify(next.runs);
+    data = next;
+    if (key !== last) { last = key; render(); } else renderList();
+    dot.className = "dot"; live.textContent = "live · refreshed every 2 s";
+  } catch (e) {
+    dot.className = "dot off"; live.textContent = "no answer from the server (tools/dashboard.py)";
+  }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

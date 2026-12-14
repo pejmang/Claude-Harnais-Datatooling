@@ -68,6 +68,18 @@ then `/data-ai-harness <need>`. Runs go to `data-ai-harness-runs/` in the curren
 
 Start in a fresh session: the context of a long conversation is reread at every step.
 
+## Following a run
+
+```bash
+python3 tools/dashboard.py
+```
+
+then open `http://127.0.0.1:8765`. The page lists the runs and, for each one, shows the eight steps (done, in progress, waiting for you, blocked), the blockers (framing questions without an answer, invalid option file, file over its word cap, figures changed since the last scoring, `MEASURE FIRST` or `DROP` verdict, review `TO FIX`), the options table before and after the challenge, and each deliverable, readable in one click. It refreshes itself every 2 seconds.
+
+The dashboard only reads: the state is rebuilt from the files of each run, so it cannot drift from what the script computes and it changes nothing in a run. It cannot tell an agent at work from an interrupted run: "in progress" means "next step expected", and the age of the last file written tells the rest. After a global installation, launch it from the folder that holds `data-ai-harness-runs/`: `python3 ~/.claude/skills/data-ai-harness/tools/dashboard.py`. `--runs` and `--port` exist.
+
+The server listens on the local machine only. Behind a reverse proxy it works under a path, but a run holds a company's figures: put authentication in front of it.
+
 ## Tests
 
 ```bash
@@ -84,6 +96,7 @@ cd tools && python3 -m unittest
 | `methods/` | the three angles, the option format, the challenger calibration, product mode |
 | `tools/value.py` | scoring, verdict, word caps, stage 2 gate, resume status |
 | `tools/guard.py` | `PreToolUse` guard that enforces the limits on the agents |
+| `tools/dashboard.py`, `tools/dashboard.html` | live web view of the runs, read-only |
 | `tools/install_global.py` | account-wide installation |
 
 ## Limits
@@ -92,7 +105,7 @@ cd tools && python3 -m unittest
 - The thresholds of the script (score 65, payback within 24 months, source weights) are starting choices, not calibrated on real projects. They are set at the top of `tools/value.py`.
 - The agents go through a guard (`tools/guard.py`, `PreToolUse` hook) that refuses writes outside the harness folders and the most common commands that send, deploy, call a cloud or install globally. It is a safety net, not a sandbox: a disguised command can get through. The orchestrator is bound only by its instructions, because a command-level hook would stay active for the whole conversation. The guard script is unit-tested, but the hook wiring has not yet been confirmed in a live run.
 - The challenger's severity is set by four invented cases (`methods/challenger-calibration.md`), not by real projects.
-- Status: two trial runs on a fictional company, both stopped at `MEASURE FIRST` before the architect. The architect and stage 2 have never run. Product mode was added after a use-case run produced a plain glossary for a product request; its script is unit-tested but the mode itself has not been run end to end yet.
+- Status: two trial runs on a fictional company, both stopped at `MEASURE FIRST` before the architect. One real run (a data ontology tool) also ended on `MEASURE FIRST`; the architect and stage 2 were then run at the user's explicit request, against the verdict, and the review concluded `COMPLIANT`. A run that follows a favourable verdict to the end has not happened yet. Product mode was added after a use-case run produced a plain glossary for a product request; its script is unit-tested but the mode itself has not been run end to end yet.
 
 ## License
 
